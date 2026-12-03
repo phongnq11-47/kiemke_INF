@@ -4,13 +4,13 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>Tool Kiểm Kho Barcode & Chụp Ảnh</title>
-  <script src="https://unpkg.com/html5-qrcode" type="text/javascript"></script>
   <style>
     * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
     body { margin: 0; padding: 12px; background: #f0f2f5; color: #1c1e21; }
     .header { background: #0052cc; color: white; padding: 14px; border-radius: 10px; text-align: center; margin-bottom: 12px; }
     .header h2 { margin: 0; font-size: 18px; }
     
+    /* Thống kê tiến độ */
     .stats { display: flex; gap: 8px; margin-bottom: 12px; }
     .stat-box { flex: 1; background: white; padding: 10px; border-radius: 8px; text-align: center; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
     .stat-num { font-size: 20px; font-weight: bold; display: block; }
@@ -19,25 +19,54 @@
     .text-orange { color: #fd7e14; }
     .text-blue { color: #0052cc; }
 
+    /* Khu vực nhập liệu & Camera */
     .card { background: white; padding: 14px; border-radius: 10px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); margin-bottom: 12px; }
-    
-    /* Nút chụp ảnh lớn mở Camera gốc iPhone */
-    .capture-zone {
-      display: block;
-      background: #e8f2ff;
-      border: 2px dashed #0052cc;
-      border-radius: 12px;
-      padding: 24px 16px;
-      text-align: center;
-      cursor: pointer;
-      margin-top: 10px;
-    }
-    .capture-zone:active { background: #d0e4ff; }
-    .capture-icon { font-size: 40px; display: block; margin-bottom: 8px; }
-    .capture-title { font-size: 17px; font-weight: bold; color: #0052cc; display: block; }
-    .capture-sub { font-size: 13px; color: #555; margin-top: 4px; display: block; }
+    #camera-wrap { width: 100%; border-radius: 8px; overflow: hidden; background: #000; min-height: 220px; display: flex; align-items: center; justify-content: center; }
+    video { width: 100%; display: block; }
 
-    .btn { width: 100%; padding: 12px; border: none; border-radius: 8px; font-size: 15px; font-weight: 600; cursor: pointer; margin-top: 8px; display: inline-block; text-align: center; text-decoration: none; }
+    /* Ô nhập Barcode */
+    .input-wrap { position: relative; margin-top: 8px; }
+    .barcode-input {
+      width: 100%;
+      padding: 14px 40px 14px 14px;
+      font-size: 17px;
+      font-weight: 600;
+      border: 2px solid #0052cc;
+      border-radius: 10px;
+      background: #f8fbff;
+      color: #1c1e21;
+      outline: none;
+    }
+    .barcode-input:focus {
+      background: #ffffff;
+      box-shadow: 0 0 0 3px rgba(0, 82, 204, 0.2);
+    }
+    .clear-btn {
+      position: absolute;
+      right: 10px;
+      top: 50%;
+      transform: translateY(-50%);
+      background: #e4e6eb;
+      border: none;
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      font-size: 14px;
+      color: #4b4f56;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .hint-text {
+      font-size: 12px;
+      color: #65676b;
+      margin-top: 8px;
+      line-height: 1.4;
+    }
+    
+    /* Nút bấm */
+    .btn { width: 100%; padding: 12px; border: none; border-radius: 8px; font-size: 15px; font-weight: 600; cursor: pointer; margin-top: 10px; display: inline-block; text-align: center; text-decoration: none; }
     .btn-primary { background: #0052cc; color: white; }
     .btn-success { background: #28a745; color: white; }
     .btn-warning { background: #ffc107; color: #000; }
@@ -46,17 +75,15 @@
     .btn-sm { padding: 6px 12px; font-size: 13px; width: auto; margin-top: 0; }
     
     .hidden { display: none !important; }
-    textarea { width: 100%; height: 90px; padding: 8px; border: 1px solid #ccc; border-radius: 6px; font-size: 14px; }
+    textarea { width: 100%; height: 90px; padding: 8px; border: 1px solid #ccc; border-radius: 6px; font-size: 14px; margin-top: 6px; }
     
+    /* Danh sách lịch sử */
     .log-item { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 1px solid #eee; font-size: 14px; }
     .badge { padding: 3px 8px; border-radius: 12px; font-size: 11px; font-weight: bold; }
     .badge-ok { background: #d4edda; color: #155724; }
     .badge-extra { background: #fff3cd; color: #856404; }
     #preview-img { width: 100%; border-radius: 8px; margin-top: 8px; border: 2px solid #28a745; }
-    
-    /* Khu vực nhập tay khi mã quá mờ */
-    .manual-box { background: #fff3cd; padding: 12px; border-radius: 8px; margin-top: 10px; border: 1px solid #ffeeba; }
-    .manual-box input { width: 100%; padding: 10px; font-size: 16px; border: 1px solid #ccc; border-radius: 6px; margin: 8px 0; }
+    #cam-error { color: #ffc107; padding: 16px; text-align: center; font-size: 13px; }
   </style>
 </head>
 <body>
@@ -81,61 +108,76 @@
     </div>
   </div>
 
-  <!-- Bước 1: Chụp ảnh bằng Camera gốc -->
-  <div id="step-upload" class="card">
-    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
-      <strong>1. Chụp ảnh kiện hàng</strong>
+  <!-- Bước 1: Nhập hoặc Quét Barcode bằng bàn phím TEC-IT -->
+  <div id="step-input" class="card">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+      <strong>1. Nhập / Quét mã Barcode</strong>
       <button class="btn btn-warning btn-sm" onclick="toggleImport()">📋 Nạp DS Mã</button>
     </div>
-
+    
+    <!-- Khu vực nhập danh sách mã kiện -->
     <div id="import-box" class="hidden" style="margin-bottom:10px; background:#f8f9fa; padding:10px; border-radius:8px;">
       <label style="font-size:13px; font-weight:bold;">Dán danh sách mã kiện (mỗi mã 1 dòng):</label>
-      <textarea id="target-input" placeholder="VD:
-HW2026001
-HW2026002"></textarea>
+      <textarea id="target-input" placeholder="VD:&#10;HW2026001&#10;HW2026002&#10;HW2026003"></textarea>
       <button class="btn btn-primary btn-sm" style="margin-top:6px;" onclick="saveTargetList()">Lưu Danh Sách</button>
     </div>
 
-    <!-- Input mở trực tiếp Camera gốc của điện thoại -->
-    <input type="file" id="camera-input" accept="image/*" capture="environment" class="hidden" onchange="handleImageUpload(event)">
-    <label for="camera-input" class="capture-zone">
-      <span class="capture-icon">📸</span>
-      <span class="capture-title">BẤM ĐỂ CHỤP ẢNH KIỆN HÀNG</span>
-      <span class="capture-sub">Tự động lấy nét Macro, đọc mã vạch & đóng dấu lên ảnh</span>
-    </label>
-
-    <!-- Nút chọn ảnh có sẵn từ thư viện -->
-    <input type="file" id="gallery-input" accept="image/*" class="hidden" onchange="handleImageUpload(event)">
-    <button class="btn btn-secondary" onclick="document.getElementById('gallery-input').click()">🖼️ Chọn ảnh có sẵn từ Thư viện</button>
-
-    <div id="loading-msg" class="hidden" style="text-align:center; padding:12px; color:#0052cc; font-weight:bold;">
-      ⏳ Đang phân tích mã Barcode trong ảnh...
+    <div class="input-wrap">
+      <input
+        type="text"
+        id="barcode-input"
+        class="barcode-input"
+        placeholder="Chạm vào đây để quét hoặc nhập tay..."
+        autocomplete="off"
+        autocorrect="off"
+        autocapitalize="off"
+        spellcheck="false"
+        enterkeyhint="go"
+      />
+      <button type="button" id="btn-clear-input" class="clear-btn hidden" onclick="clearBarcodeInput()" title="Xóa mã">✕</button>
     </div>
 
-    <!-- Hộp nhập tay dự phòng nếu tem rách không đọc được -->
-    <div id="manual-fallback" class="manual-box hidden">
-      <strong style="color:#856404;">⚠️ Không tự nhận diện được mã vạch trong ảnh</strong>
-      <p style="font-size:13px; margin:4px 0;">Anh có thể chụp lại góc thẳng hơn hoặc nhập tay mã bên dưới để đóng dấu lên tấm ảnh vừa chụp:</p>
-      <input type="text" id="manual-code-input" placeholder="Nhập mã Barcode tại đây...">
-      <button class="btn btn-success" onclick="confirmManualCode()">✅ Đóng dấu mã này lên ảnh</button>
-      <button class="btn btn-secondary" onclick="resetToUpload()">Chụp lại ảnh khác</button>
+    <div class="hint-text">
+      💡 Chạm vào ô trên rồi bấm nút quét trên bàn phím <strong>Barcode &amp; QR Keyboard (TEC-IT)</strong>, hoặc gõ tay rồi nhấn <strong>Enter</strong>.
     </div>
 
-    <!-- Div ẩn phục vụ thư viện giải mã file -->
-    <div id="reader-hidden" class="hidden"></div>
+    <button class="btn btn-primary" onclick="submitBarcode()">➡️ XÁC NHẬN &amp; CHỤP HÌNH HỘP</button>
   </div>
 
-  <!-- Bước 2: Xem kết quả đã đóng dấu -->
-  <div id="step-preview" class="card hidden">
-    <div style="margin-bottom:6px;">
-      <span>✅ Mã nhận diện: </span>
-      <strong id="detected-code" style="color:#d9534f; font-size:18px;"></strong>
+  <!-- Bước 2: Chụp hình kiện hàng / hộp -->
+  <div id="step-capture" class="card hidden">
+    <div style="margin-bottom:8px; display:flex; flex-wrap:wrap; align-items:center; gap:6px;">
+      <span>2. Chụp hình hộp cho mã:</span>
+      <strong id="current-code" style="color:#d9534f; font-size:18px; word-break:break-all;"></strong>
       <span id="code-status" class="badge"></span>
+    </div>
+
+    <div id="camera-wrap">
+      <video id="video" autoplay playsinline></video>
+      <div id="cam-error" class="hidden">
+        Không mở được camera trực tiếp trên trình duyệt. Anh bấm nút <strong>"Chụp bằng Camera gốc"</strong> bên dưới nhé.
+      </div>
+    </div>
+
+    <button id="btn-live-capture" class="btn btn-success" onclick="captureFromVideo()">📸 CHỤP ẢNH &amp; ĐÓNG DẤU MÃ</button>
+
+    <!-- Phương án chụp bằng Camera gốc của điện thoại (siêu nét) -->
+    <input type="file" id="native-camera-input" accept="image/*" capture="environment" class="hidden" onchange="captureFromNativeCamera(event)">
+    <label for="native-camera-input" class="btn btn-secondary">📷 Chụp bằng Camera gốc (Siêu nét)</label>
+
+    <button class="btn btn-danger" onclick="cancelCapture()">⬅️ Hủy / Nhập lại mã khác</button>
+  </div>
+
+  <!-- Bước 3: Xem lại ảnh & Lưu -->
+  <div id="step-preview" class="card hidden">
+    <div style="display:flex; flex-wrap:wrap; align-items:center; gap:6px; margin-bottom:4px;">
+      <strong>✅ Đã đính kèm Barcode lên ảnh:</strong>
+      <strong id="preview-code" style="color:#0052cc;"></strong>
     </div>
     <canvas id="canvas" class="hidden"></canvas>
     <img id="preview-img" alt="Ảnh đã đóng dấu" />
-    <a id="btn-download" class="btn btn-success" download="kien-hang.jpg">⬇️ LƯU ẢNH ĐÃ ĐÓNG DẤU</a>
-    <label for="camera-input" class="btn btn-primary" style="margin-top:8px;">📸 CHỤP TIẾP KIỆN TIẾP THEO</label>
+    <a id="btn-download" class="btn btn-success" download="kien-hang.jpg">⬇️ LƯU ẢNH VỀ MÁY</a>
+    <button class="btn btn-primary" onclick="nextScan()">➡️ TIẾP TỤC NHẬP KIỆN TIẾP THEO</button>
   </div>
 
   <!-- Lịch sử & Xuất báo cáo -->
@@ -153,8 +195,42 @@ HW2026002"></textarea>
   <script>
     let targetList = JSON.parse(localStorage.getItem('kk_targets') || '[]');
     let scannedLogs = JSON.parse(localStorage.getItem('kk_logs') || '[]');
-    let lastUploadedImage = null;
+    let currentCode = "";
+    let videoStream = null;
 
+    const barcodeInput = document.getElementById('barcode-input');
+    const clearBtn = document.getElementById('btn-clear-input');
+
+    // Theo dõi nhập liệu trong ô Barcode
+    barcodeInput.addEventListener('input', () => {
+      if (barcodeInput.value.trim().length > 0) {
+        clearBtn.classList.remove('hidden');
+      } else {
+        clearBtn.classList.add('hidden');
+      }
+    });
+
+    // Tự động chuyển sang bước chụp hình khi bàn phím TEC-IT gửi phím Enter hoặc người dùng bấm Enter
+    barcodeInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        submitBarcode();
+      }
+    });
+
+    function clearBarcodeInput() {
+      barcodeInput.value = '';
+      clearBtn.classList.add('hidden');
+      barcodeInput.focus();
+    }
+
+    function focusBarcodeInput() {
+      setTimeout(() => {
+        barcodeInput.focus();
+      }, 150);
+    }
+
+    // Cập nhật giao diện thống kê & lịch sử
     function updateUI() {
       const validScanned = scannedLogs.filter(item => targetList.includes(item.code)).length;
       document.getElementById('total-target').innerText = targetList.length;
@@ -163,7 +239,7 @@ HW2026002"></textarea>
       document.getElementById('log-count').innerText = scannedLogs.length;
 
       const logListEl = document.getElementById('log-list');
-      logListEl.innerHTML = scannedLogs.slice().reverse().map(item => `
+      logListEl.innerHTML = scannedLogs.slice().reverse().map((item) => `
         <div class="log-item">
           <div>
             <strong>${item.code}</strong><br>
@@ -189,146 +265,179 @@ HW2026002"></textarea>
       document.getElementById('import-box').classList.add('hidden');
       updateUI();
       alert(`Đã lưu ${targetList.length} mã cần kiểm!`);
+      focusBarcodeInput();
     }
 
-    // Xử lý khi người dùng chụp hoặc chọn ảnh
-    async function handleImageUpload(event) {
-      const file = event.target.files[0];
-      if (!file) return;
-
-      document.getElementById('step-preview').classList.add('hidden');
-      document.getElementById('step-upload').classList.remove('hidden');
-      document.getElementById('manual-fallback').classList.add('hidden');
-      document.getElementById('loading-msg').classList.remove('hidden');
-
-      // Đọc file ảnh vào đối tượng Image để chuẩn bị vẽ lên Canvas
-      const imgUrl = URL.createObjectURL(file);
-      const img = new Image();
-      img.src = imgUrl;
-      await new Promise(resolve => img.onload = resolve);
-      lastUploadedImage = img;
-
-      // Dùng html5-qrcode quét trực tiếp trên file ảnh gốc
-      const html5QrCode = new Html5Qrcode("reader-hidden");
-      try {
-        const decodedText = await html5QrCode.scanFile(file, false);
-        document.getElementById('loading-msg').classList.add('hidden');
-        if (navigator.vibrate) navigator.vibrate(100);
-        processSuccessCode(decodedText.trim());
-      } catch (err) {
-        // Nếu ảnh quá lớn (48MP) khiến bộ giải mã chậm/lỗi, thử nén nhẹ xuống 1600px rồi quét lại 1 lần nữa
-        try {
-          const resizedFile = await resizeImageForScan(img, 1600);
-          const decodedRetry = await html5QrCode.scanFile(resizedFile, false);
-          document.getElementById('loading-msg').classList.add('hidden');
-          if (navigator.vibrate) navigator.vibrate(100);
-          processSuccessCode(decodedRetry.trim());
-        } catch (err2) {
-          document.getElementById('loading-msg').classList.add('hidden');
-          document.getElementById('manual-fallback').classList.remove('hidden');
-        }
+    // Bước 1 -> Bước 2: Xác nhận mã Barcode và chuyển sang chụp hình hộp
+    function submitBarcode() {
+      const code = barcodeInput.value.trim();
+      if (!code) {
+        alert("Anh vui lòng quét hoặc nhập mã Barcode trước!");
+        focusBarcodeInput();
+        return;
       }
 
-      // Reset input để có thể chụp lại cùng 1 thao tác
-      event.target.value = "";
-    }
-
-    // Thu nhỏ bản nháp để tăng tốc độ nhận diện barcode nếu ảnh gốc quá nặng
-    function resizeImageForScan(img, maxDim) {
-      return new Promise((resolve) => {
-        const tempCanvas = document.createElement('canvas');
-        let w = img.width;
-        let h = img.height;
-        if (w > maxDim || h > maxDim) {
-          if (w > h) { h = Math.round(h * maxDim / w); w = maxDim; }
-          else { w = Math.round(w * maxDim / h); h = maxDim; }
-        }
-        tempCanvas.width = w;
-        tempCanvas.height = h;
-        tempCanvas.getContext('2d').drawImage(img, 0, 0, w, h);
-        tempCanvas.toBlob((blob) => {
-          resolve(new File([blob], "scan.jpg", { type: "image/jpeg" }));
-        }, 'image/jpeg', 0.9);
-      });
-    }
-
-    function confirmManualCode() {
-      const code = document.getElementById('manual-code-input').value.trim();
-      if (!code) return alert("Anh vui lòng nhập mã Barcode!");
-      document.getElementById('manual-code-input').value = "";
-      document.getElementById('manual-fallback').classList.add('hidden');
-      processSuccessCode(code);
-    }
-
-    function processSuccessCode(code) {
-      const already = scannedLogs.find(x => x.code === code);
-      if (already) {
-        if (!confirm(`Mã "${code}" đã được kiểm lúc ${already.time}. Anh muốn cập nhật ảnh mới cho mã này không?`)) {
+      const alreadyScanned = scannedLogs.find(x => x.code === code);
+      if (alreadyScanned) {
+        if (!confirm(`Mã "${code}" đã được chụp lúc ${alreadyScanned.time}. Anh muốn chụp lại không?`)) {
+          barcodeInput.select();
           return;
         }
       }
 
-      const canvas = document.getElementById('canvas');
-      const ctx = canvas.getContext('2d');
+      if (navigator.vibrate) navigator.vibrate(80);
+      currentCode = code;
+      barcodeInput.blur(); // Ẩn bàn phím để nhìn rõ camera
+      openCameraCapture();
+    }
 
-      // Giữ độ phân giải cao sắc nét (tối đa cạnh dài 2048px để file nhẹ, lưu nhanh)
-      let targetW = lastUploadedImage.width;
-      let targetH = lastUploadedImage.height;
-      const maxOutput = 2048;
-      if (targetW > maxOutput || targetH > maxOutput) {
-        if (targetW > targetH) { targetH = Math.round(targetH * maxOutput / targetW); targetW = maxOutput; }
-        else { targetW = Math.round(targetW * maxOutput / targetH); targetH = maxOutput; }
-      }
+    // Mở camera chụp hình hộp
+    async function openCameraCapture() {
+      document.getElementById('step-input').classList.add('hidden');
+      document.getElementById('step-preview').classList.add('hidden');
+      document.getElementById('step-capture').classList.remove('hidden');
 
-      canvas.width = targetW;
-      canvas.height = targetH;
-      ctx.drawImage(lastUploadedImage, 0, 0, targetW, targetH);
-
-      // Vẽ thanh nền đen mờ ở đáy ảnh
-      const barHeight = Math.max(85, targetH * 0.085);
-      ctx.fillStyle = "rgba(0, 0, 0, 0.75)";
-      ctx.fillRect(0, targetH - barHeight, targetW, barHeight);
-
-      // Vẽ chữ mã Barcode & Thời gian
-      const fontSize = Math.max(24, Math.floor(barHeight * 0.42));
-      ctx.font = `bold ${fontSize}px Arial`;
-      ctx.fillStyle = "#FFD700";
-      ctx.textBaseline = "middle";
-
-      const timeStr = new Date().toLocaleString('vi-VN');
-      const stt = scannedLogs.filter(x => x.code !== code).length + 1;
-      ctx.fillText(`#${stt} | MA: ${code} | ${timeStr}`, 24, targetH - (barHeight / 2));
-
-      // Xuất ảnh JPEG
-      const dataUrl = canvas.toDataURL('image/jpeg', 0.9);
-      document.getElementById('preview-img').src = dataUrl;
-
-      const dlBtn = document.getElementById('btn-download');
-      dlBtn.href = dataUrl;
-      dlBtn.download = `${code}.jpg`;
-
-      // Cập nhật lịch sử
-      const inList = targetList.length === 0 || targetList.includes(code);
-      scannedLogs = scannedLogs.filter(x => x.code !== code);
-      scannedLogs.push({ code: code, time: timeStr, inList });
-      localStorage.setItem('kk_logs', JSON.stringify(scannedLogs));
-      updateUI();
-
-      // Hiển thị kết quả
-      document.getElementById('detected-code').innerText = code;
+      document.getElementById('current-code').innerText = currentCode;
+      const inList = targetList.length === 0 || targetList.includes(currentCode);
       const badge = document.getElementById('code-status');
       badge.innerText = inList ? "Khớp danh sách" : "Ngoài danh sách";
       badge.className = "badge " + (inList ? "badge-ok" : "badge-extra");
 
-      document.getElementById('step-upload').classList.add('hidden');
-      document.getElementById('step-preview').classList.remove('hidden');
+      const video = document.getElementById('video');
+      const camError = document.getElementById('cam-error');
+      const liveBtn = document.getElementById('btn-live-capture');
 
-      // Tự động kích hoạt tải về
-      dlBtn.click();
+      video.classList.remove('hidden');
+      camError.classList.add('hidden');
+      liveBtn.classList.remove('hidden');
+
+      try {
+        videoStream = await navigator.mediaDevices.getUserMedia({
+          video: {
+            facingMode: "environment",
+            width: { ideal: 1920 },
+            height: { ideal: 1080 },
+            focusMode: "continuous"
+          },
+          audio: false
+        });
+        video.srcObject = videoStream;
+      } catch (err) {
+        console.error("Lỗi mở camera web:", err);
+        video.classList.add('hidden');
+        liveBtn.classList.add('hidden');
+        camError.classList.remove('hidden');
+      }
     }
 
-    function resetToUpload() {
-      document.getElementById('manual-fallback').classList.add('hidden');
+    // Chụp từ luồng video trực tiếp
+    function captureFromVideo() {
+      const video = document.getElementById('video');
+      if (!video.videoWidth || !video.videoHeight) {
+        alert("Camera chưa sẵn sàng, anh đợi 1 giây rồi bấm lại nhé!");
+        return;
+      }
+      stampAndSaveImage(video, video.videoWidth, video.videoHeight);
+    }
+
+    // Chụp từ Camera gốc của điện thoại
+    function captureFromNativeCamera(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+
+      const imgUrl = URL.createObjectURL(file);
+      const img = new Image();
+      img.onload = () => {
+        // Giữ ảnh sắc nét, giới hạn cạnh dài tối đa 2048px để file nhẹ và lưu nhanh
+        let w = img.width;
+        let h = img.height;
+        const maxDim = 2048;
+        if (w > maxDim || h > maxDim) {
+          if (w > h) { h = Math.round(h * maxDim / w); w = maxDim; }
+          else { w = Math.round(w * maxDim / h); h = maxDim; }
+        }
+        stampAndSaveImage(img, w, h);
+        URL.revokeObjectURL(imgUrl);
+        event.target.value = "";
+      };
+      img.src = imgUrl;
+    }
+
+    // Đóng dấu Barcode + STT + Thời gian lên ảnh và xuất file
+    function stampAndSaveImage(source, width, height) {
+      const canvas = document.getElementById('canvas');
+      const ctx = canvas.getContext('2d');
+
+      canvas.width = width;
+      canvas.height = height;
+      ctx.drawImage(source, 0, 0, width, height);
+
+      // Vẽ thanh nền đen mờ ở đáy ảnh
+      const barHeight = Math.max(90, Math.floor(height * 0.09));
+      ctx.fillStyle = "rgba(0, 0, 0, 0.75)";
+      ctx.fillRect(0, height - barHeight, width, barHeight);
+
+      // Chuẩn bị nội dung đóng dấu và tự điều chỉnh cỡ chữ để không bị tràn lề
+      const timeStr = new Date().toLocaleString('vi-VN');
+      const stt = scannedLogs.filter(x => x.code !== currentCode).length + 1;
+      const stampText = `#${stt} | MA: ${currentCode} | ${timeStr}`;
+
+      let fontSize = Math.max(24, Math.floor(barHeight * 0.42));
+      ctx.font = `bold ${fontSize}px Arial`;
+      const maxTextWidth = width - 48;
+      while (ctx.measureText(stampText).width > maxTextWidth && fontSize > 14) {
+        fontSize -= 2;
+        ctx.font = `bold ${fontSize}px Arial`;
+      }
+
+      ctx.fillStyle = "#FFD700";
+      ctx.textBaseline = "middle";
+      ctx.fillText(stampText, 24, height - (barHeight / 2));
+
+      // Xuất ảnh JPEG
+      const dataUrl = canvas.toDataURL('image/jpeg', 0.9);
+      document.getElementById('preview-img').src = dataUrl;
+      document.getElementById('preview-code').innerText = currentCode;
+
+      const safeFileName = currentCode.replace(/[\\/:*?"<>|]/g, '_');
+      const dlBtn = document.getElementById('btn-download');
+      dlBtn.href = dataUrl;
+      dlBtn.download = `${safeFileName}.jpg`;
+
+      // Lưu vào lịch sử kiểm kho
+      const inList = targetList.length === 0 || targetList.includes(currentCode);
+      scannedLogs = scannedLogs.filter(x => x.code !== currentCode);
+      scannedLogs.push({ code: currentCode, time: timeStr, inList });
+      localStorage.setItem('kk_logs', JSON.stringify(scannedLogs));
+      updateUI();
+
+      // Tự động kích hoạt tải ảnh về máy
+      dlBtn.click();
+
+      stopCamera();
+      document.getElementById('step-capture').classList.add('hidden');
+      document.getElementById('step-preview').classList.remove('hidden');
+    }
+
+    function stopCamera() {
+      if (videoStream) {
+        videoStream.getTracks().forEach(t => t.stop());
+        videoStream = null;
+      }
+    }
+
+    function cancelCapture() {
+      stopCamera();
+      document.getElementById('step-capture').classList.add('hidden');
+      document.getElementById('step-input').classList.remove('hidden');
+      barcodeInput.select();
+      focusBarcodeInput();
+    }
+
+    function nextScan() {
+      document.getElementById('step-preview').classList.add('hidden');
+      document.getElementById('step-input').classList.remove('hidden');
+      clearBarcodeInput();
     }
 
     function exportCSV() {
@@ -356,7 +465,10 @@ HW2026002"></textarea>
       }
     }
 
-    window.onload = updateUI;
+    window.onload = () => {
+      updateUI();
+      focusBarcodeInput();
+    };
   </script>
 </body>
 </html>
