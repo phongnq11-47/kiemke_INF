@@ -176,11 +176,11 @@
         <input type="url" id="annex-link-input" class="gs-input" placeholder="https://docs.google.com/spreadsheets/d/.../edit#gid=...">
       </div>
       <div class="gs-group">
-        <label>3. Link Apps Script Web App (để tự động tick OK/NOK vào cột U "Kết Quả"):</label>
+        <label>3. Link Apps Script Web App (để tự động tick OK/NOK vào cột "Kết Quả"):</label>
         <input type="url" id="webapp-url-input" class="gs-input" placeholder="https://script.google.com/macros/s/.../exec">
       </div>
       <div style="font-size:11px; color:#555; margin-bottom:8px;">
-        💡 Bật chia sẻ <strong>"Bất kỳ ai có đường liên kết -> Người xem"</strong> trên cả 2 file Sheet (copy đúng URL có <code>gid=...</code>). Dán thêm link Web App (mục 3) để web tự ghi thẳng vào cột <strong>Kết Quả (cột U)</strong> trên file Annex.
+        💡 Bật chia sẻ <strong>"Bất kỳ ai có đường liên kết -> Người xem"</strong> trên cả 2 file Sheet (copy đúng URL có <code>gid=...</code>). Dán thêm link Web App (mục 3) để web tự ghi thẳng vào cột <strong>Kết Quả</strong> trên file Annex.
       </div>
       <button id="btn-sync" class="btn btn-primary" onclick="syncGoogleSheets()">🔄 LẤY &amp; LƯU THÔNG TIN</button>
     </div>
@@ -465,7 +465,7 @@
       const iSn1 = findCol(['serial number (bộ 1)', 'serial number']);
       const iSn2 = findCol(['serial number (bộ 2)']);
       const iSite = findCol(['site triển khai']);
-      const iBox = findCol(['box name']) >= 0 ? findCol(['box name']) : 16; // Mặc định cột Q (index 16)
+      const iBox = findCol(['box name']) >= 0 ? findCol(['box name']) : 15; // Tự dò cột Box Name (P=15 hoặc Q=16)
 
       let currentSection = '';
       let currentSiteHeader = '';
@@ -500,8 +500,11 @@
 
         const boxes = [];
         if (boxRaw) {
-          boxRaw.split(/[|\n,;]+/).forEach(part => {
-            const clean = part.includes(':') ? part.split(':').pop().trim() : part.trim();
+          boxRaw.split(/[|\r\n,;]+/).forEach(part => {
+            const trimmed = part.trim();
+            if (!trimmed || trimmed === '—' || trimmed === '-') return;
+            // Định dạng "case : boxname" (VD: "9: 70411A35398" hoặc "2: 70411A34989") -> lấy phần sau dấu ":" cuối cùng
+            const clean = trimmed.includes(':') ? trimmed.split(':').pop().trim() : trimmed;
             if (clean && clean !== '—' && clean !== '-') boxes.push(clean);
           });
         }
@@ -581,7 +584,8 @@
     // BƯỚC 2: TRA CỨU BOX NAME & SINH DÒNG NHẬP HW SERIAL NO
     // =========================================================================
     function lookupBoxName() {
-      const rawCode = boxInput.value.trim();
+      const inputRaw = boxInput.value.trim();
+      const rawCode = inputRaw.includes(':') ? inputRaw.split(':').pop().trim() : inputRaw;
       if (!rawCode) {
         alert("Anh vui lòng nhập hoặc quét mã BOX NAME!");
         boxInput.focus();
@@ -1010,7 +1014,7 @@
           badgeEl.style.color = '#86efac';
           badgeEl.innerText = json.updatedRows > 0
             ? `✅ Đã tick "${json.status}" vào ${json.updatedRows} hàng trên tab "${json.sheetName}"!`
-            : `⚠️ Đã kết nối tab "${json.sheetName}" nhưng không tìm thấy Box "${record.box_name}" ở cột Q.`;
+            : `⚠️ Đã kết nối tab "${json.sheetName}" nhưng không tìm thấy Box "${record.box_name}" ở cột Box Name.`;
         } else {
           throw new Error(json.error || 'Lỗi từ Apps Script');
         }
