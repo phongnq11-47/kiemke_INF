@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>Tool Kiểm Kho Box Name, Serial, Báo Cáo Annex & Chụp Ảnh - FTEL</title>
+  <title>Tool Kiểm Kho Box Name, Serial & Ghi Kết Quả GG Sheet - FTEL</title>
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <style>
     * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
@@ -101,6 +101,10 @@
       display: inline-block; margin: 4px 0 8px;
     }
     .routing-detail { font-size: 13px; color: #e2e8f0; line-height: 1.5; }
+    .sheet-sync-badge {
+      margin-top: 10px; padding: 8px 12px; border-radius: 8px; font-size: 12px; font-weight: 600;
+      background: rgba(255,255,255,0.14); color: #fff; display: inline-block;
+    }
 
     /* Nút bấm */
     .btn { width: 100%; padding: 13px; border: none; border-radius: 10px; font-size: 15px; font-weight: 700; cursor: pointer; margin-top: 8px; display: inline-block; text-align: center; text-decoration: none; }
@@ -118,20 +122,7 @@
     .badge { padding: 3px 8px; border-radius: 12px; font-size: 11px; font-weight: 700; white-space: nowrap; }
     .badge-ok { background: #d4edda; color: #155724; }
     .badge-nok { background: #f8d7da; color: #721c24; }
-    .badge-wait { background: #e2e8f0; color: #475569; }
     .badge-route { background: #dbeafe; color: #1e40af; font-family: monospace; }
-
-    /* Bảng Báo cáo Kết quả file Anex */
-    .report-table-wrap { overflow-x: auto; margin-top: 10px; border: 1px solid #cbd5e1; border-radius: 8px; max-height: 460px; }
-    table.annex-table { width: 100%; border-collapse: collapse; font-size: 12px; min-width: 680px; }
-    table.annex-table th { background: #0052cc; color: white; padding: 8px 6px; text-align: left; position: sticky; top: 0; z-index: 2; white-space: nowrap; }
-    table.annex-table td { padding: 7px 6px; border-bottom: 1px solid #e2e8f0; vertical-align: top; }
-    tr.row-group { background: #e2e8f0; font-weight: 700; color: #0f172a; }
-    tr.row-done-ok { background: #f0fdf4; }
-    tr.row-done-nok { background: #fef2f2; }
-    .filter-bar { display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap; }
-    .filter-btn { padding: 5px 10px; border-radius: 14px; border: 1px solid #cbd5e1; background: #f8fafc; font-size: 12px; font-weight: 600; cursor: pointer; }
-    .filter-btn.active { background: #0052cc; color: white; border-color: #0052cc; }
 
     /* Modal xem chi tiết box đã quét */
     .modal-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,0.6); z-index: 999; display: flex; align-items: center; justify-content: center; padding: 14px; }
@@ -141,8 +132,8 @@
 <body>
 
   <div class="header">
-    <h2>📦 TOOL KIỂM KHO BOX, SERIAL &amp; BÁO CÁO ANNEX</h2>
-    <p>Đồng bộ Annex &amp; PKL • Quét TEC-IT • Chụp ảnh • Kết quả file Anex</p>
+    <h2>📦 TOOL KIỂM KHO BOX &amp; SERIAL NUMBER</h2>
+    <p>Đồng bộ Annex &amp; PKL • Quét TEC-IT • Chụp ảnh • Tự động tick cột Kết Quả</p>
   </div>
 
   <!-- Bảng đếm số lượng Box -->
@@ -169,10 +160,10 @@
   <div class="card">
     <div class="card-header">
       <span class="step-title">Bước 1: Dữ liệu Annex &amp; PKL</span>
-      <button class="btn btn-warning btn-sm" onclick="toggleConfigBox()">⚙️ Nhập 2 Link GG Sheet</button>
+      <button class="btn btn-warning btn-sm" onclick="toggleConfigBox()">⚙️ Cài đặt Link</button>
     </div>
     <div id="data-summary" class="gs-status">
-      Chưa có dữ liệu. Bấm <strong>Nhập 2 Link GG Sheet</strong> để tải thông tin Annex &amp; Packing List.
+      Chưa có dữ liệu. Bấm <strong>Cài đặt Link</strong> để nhập link PKL, link Annex và link Web App ghi kết quả.
     </div>
 
     <div id="config-box" class="gs-box hidden">
@@ -184,8 +175,12 @@
         <label>2. Link Google Sheet — CẤU HÌNH TRẠM / ANNEX (tab tỉnh/thành):</label>
         <input type="url" id="annex-link-input" class="gs-input" placeholder="https://docs.google.com/spreadsheets/d/.../edit#gid=...">
       </div>
+      <div class="gs-group">
+        <label>3. Link Apps Script Web App (để tự động tick OK/NOK vào cột U "Kết Quả"):</label>
+        <input type="url" id="webapp-url-input" class="gs-input" placeholder="https://script.google.com/macros/s/.../exec">
+      </div>
       <div style="font-size:11px; color:#555; margin-bottom:8px;">
-        💡 Bật chia sẻ <strong>"Bất kỳ ai có đường liên kết -> Người xem"</strong> trên cả 2 file, copy đúng URL của từng tab (có <code>gid=...</code>).
+        💡 Bật chia sẻ <strong>"Bất kỳ ai có đường liên kết -> Người xem"</strong> trên cả 2 file Sheet (copy đúng URL có <code>gid=...</code>). Dán thêm link Web App (mục 3) để web tự ghi thẳng vào cột <strong>Kết Quả (cột U)</strong> trên file Annex.
       </div>
       <button id="btn-sync" class="btn btn-primary" onclick="syncGoogleSheets()">🔄 LẤY &amp; LƯU THÔNG TIN</button>
     </div>
@@ -253,7 +248,7 @@
       <button type="button" class="btn btn-warning" onclick="retakePhoto()">🔄 Chụp lại ảnh khác</button>
     </div>
 
-    <button class="btn btn-primary" style="margin-top:14px; font-size:16px;" onclick="completeBoxCheck()">✔️ XÁC NHẬN HOÀN TẤT BOX NAME</button>
+    <button id="btn-complete-box" class="btn btn-primary" style="margin-top:14px; font-size:16px;" onclick="completeBoxCheck()">✔️ XÁC NHẬN HOÀN TẤT BOX NAME</button>
     <button class="btn btn-danger" onclick="backToStep2()">⬅️ Quay lại Bước 2</button>
   </div>
 
@@ -265,44 +260,10 @@
       <div class="routing-sub">Nhãn phân luồng chuyển hàng</div>
       <div class="routing-code" id="final-routing-label">TT1 - PW - DWDM</div>
       <div class="routing-detail" id="final-routing-detail"></div>
+      <div id="sheet-write-status" class="sheet-sync-badge">⏳ Đang đồng bộ lên Google Sheet...</div>
     </div>
 
     <button class="btn btn-primary" style="font-size:16px;" onclick="startNextBox()">➡️ QUÉT / NHẬP BOX TIẾP THEO</button>
-  </div>
-
-  <!-- BÁO CÁO: KẾT QUẢ FILE ANEX (CỘT C -> F, CỘT Q + KẾT QUẢ KIỂM KÊ) -->
-  <div class="card">
-    <div class="card-header">
-      <span class="step-title">📊 Kết quả file Anex</span>
-      <button class="btn btn-success btn-sm" onclick="exportAnnexReportExcel()">📥 Xuất Excel Kết quả Anex</button>
-    </div>
-    <div style="font-size:12px; color:#65676b; margin-top:4px;">
-      Lấy từ cột <strong>C (No.) &rarr; F (QTY)</strong> và cột <strong>Q (Box Name)</strong> của file Annex; tự động đánh dấu <strong>OK / NOK</strong> khi Box Name hoàn tất.
-    </div>
-
-    <div class="filter-bar">
-      <button type="button" id="flt-all" class="filter-btn active" onclick="setAnnexFilter('ALL')">Tất cả</button>
-      <button type="button" id="flt-done" class="filter-btn" onclick="setAnnexFilter('DONE')">Đã đánh dấu (OK/NOK)</button>
-      <button type="button" id="flt-pending" class="filter-btn" onclick="setAnnexFilter('PENDING')">Chưa kiểm</button>
-    </div>
-
-    <div class="report-table-wrap">
-      <table class="annex-table">
-        <thead>
-          <tr>
-            <th style="width:65px;">No. (C)</th>
-            <th style="width:150px;">Model (D)</th>
-            <th>Description (E)</th>
-            <th style="width:55px; text-align:center;">QTY (F)</th>
-            <th style="width:170px;">Box Name (Q)</th>
-            <th style="width:125px;">Kết quả kiểm kê</th>
-          </tr>
-        </thead>
-        <tbody id="annex-report-tbody">
-          <tr><td colspan="6" style="text-align:center; color:#94a3b8; padding:16px;">Chưa có dữ liệu file Annex. Vui lòng nạp link ở Bước 1.</td></tr>
-        </tbody>
-      </table>
-    </div>
   </div>
 
   <!-- CHỨC NĂNG PHỤ: XEM LẠI KẾT QUẢ CÁC BOX ĐÃ QUÉT -->
@@ -312,7 +273,7 @@
       <button class="btn btn-danger btn-sm" onclick="clearCheckedHistory()">Xóa lịch sử</button>
     </div>
     <div style="font-size:11px; color:#65676b; margin-bottom:6px;">Chạm vào từng dòng để xem lại chi tiết Serial, tình trạng &amp; nhãn trạm.</div>
-    <div id="history-list" style="max-height: 240px; overflow-y: auto;"></div>
+    <div id="history-list" style="max-height: 260px; overflow-y: auto;"></div>
   </div>
 
   <!-- Modal xem chi tiết Box đã quét -->
@@ -331,22 +292,21 @@
     // =========================================================================
     // DỮ LIỆU & TRẠNG THÁI LƯU TRỮ LOCALSTORAGE
     // =========================================================================
-    let plBoxes = JSON.parse(localStorage.getItem('kk_v4_pl_boxes') || '[]');
-    let annexItems = JSON.parse(localStorage.getItem('kk_v4_annex_items') || '[]');
-    let annexReportRows = JSON.parse(localStorage.getItem('kk_v4_annex_report') || '[]'); // Lưu nguyên cấu trúc cột C..F và Q
-    let completedBoxes = JSON.parse(localStorage.getItem('kk_v4_completed') || '[]');
+    let plBoxes = JSON.parse(localStorage.getItem('kk_v5_pl_boxes') || '[]');
+    let annexItems = JSON.parse(localStorage.getItem('kk_v5_annex_items') || '[]');
+    let completedBoxes = JSON.parse(localStorage.getItem('kk_v5_completed') || '[]');
 
     let activeBox = null;
     let currentStatus = 'OK';
     let photoTaken = false;
     let videoStream = null;
-    let annexFilterMode = 'ALL';
 
     const boxInput = document.getElementById('box-input');
     const clearBoxBtn = document.getElementById('btn-clear-box');
 
-    document.getElementById('pl-link-input').value = localStorage.getItem('kk_v4_pl_url') || '';
-    document.getElementById('annex-link-input').value = localStorage.getItem('kk_v4_annex_url') || '';
+    document.getElementById('pl-link-input').value = localStorage.getItem('kk_v5_pl_url') || '';
+    document.getElementById('annex-link-input').value = localStorage.getItem('kk_v5_annex_url') || '';
+    document.getElementById('webapp-url-input').value = localStorage.getItem('kk_v5_webapp_url') || '';
 
     boxInput.addEventListener('input', () => {
       clearBoxBtn.classList.toggle('hidden', boxInput.value.trim().length === 0);
@@ -485,114 +445,102 @@
       return Array.from(boxMap.values());
     }
 
-    // Helper tách danh sách Box Name trong cột Q (hỗ trợ cả "70411A14911" lẫn "Kiện 8: 70411A1N348 | Kiện 9: 70411A1N349")
-    function extractBoxListFromCell(boxRaw) {
-      const boxes = [];
-      if (!boxRaw) return boxes;
-      String(boxRaw).split('|').forEach(part => {
-        const clean = part.includes(':') ? part.split(':').pop().trim() : part.trim();
-        if (clean && clean !== '—' && clean !== '-') boxes.push(clean);
-      });
-      return boxes;
-    }
+    // Parse file Cấu hình Trạm (ANNEX)
+    function parseAnnexRows(rows) {
+      if (rows.length < 2) return [];
+      const h0 = rows[0].map(c => String(c || '').toLowerCase().trim());
+      const h1 = (rows[1] || []).map(c => String(c || '').toLowerCase().trim());
+      const findCol = (kws) => {
+        for (let i = 0; i < Math.max(h0.length, h1.length); i++) {
+          const text = `${h0[i] || ''} ${h1[i] || ''}`;
+          if (kws.some(k => text.includes(k))) return i;
+        }
+        return -1;
+      };
 
-    // Parse file Cấu hình Trạm (ANNEX): vừa lấy dữ liệu tra cứu, vừa lưu bảng báo cáo từ cột C -> F và cột Q
-    function parseAnnexData(rows) {
-      if (rows.length < 2) return { items: [], reportRows: [] };
-
-      // Chỉ số cột cố định theo cấu trúc file Annex:
-      // A=0 (Mã hàng), B=1 (Tên hàng), C=2 (No.), D=3 (Model), E=4 (Description), F=5 (QTY),
-      // G=6 (SN Bộ 1), H=7 (SN Bộ 2), L=11 (Site triển khai), Q=16 (Box Name)
-      const iMaHang = 0;
-      const iNo = 2;      // Cột C
-      const iModel = 3;   // Cột D
-      const iDesc = 4;    // Cột E
-      const iQty = 5;     // Cột F
-      const iSn1 = 6;
-      const iSn2 = 7;
-      const iSite = 11;
-      const iBox = 16;    // Cột Q
+      const iMaHang = findCol(['mã hàng']);
+      const iModel = findCol(['model']);
+      const iDesc = findCol(['description']);
+      const iQty = findCol(['qty']);
+      const iSn1 = findCol(['serial number (bộ 1)', 'serial number']);
+      const iSn2 = findCol(['serial number (bộ 2)']);
+      const iSite = findCol(['site triển khai']);
+      const iBox = findCol(['box name']) >= 0 ? findCol(['box name']) : 16; // Mặc định cột Q (index 16)
 
       let currentSection = '';
+      let currentSiteHeader = '';
       const items = [];
-      const reportRows = [];
 
-      // Bỏ qua dòng tiêu đề đầu tiên (row 0), duyệt từ row 1
       for (let r = 1; r < rows.length; r++) {
         const row = rows[r];
-        const maHang = String(row[iMaHang] || '').trim();
-        const colC_No = String(row[iNo] || '').trim();
-        const colD_Model = String(row[iModel] || '').trim();
-        const colE_Desc = String(row[iDesc] || '').trim();
-        const colF_Qty = String(row[iQty] || '').trim();
-        const colQ_Box = String(row[iBox] || '').trim();
-        const site = String(row[iSite] || '').trim();
+        const maHang = iMaHang >= 0 ? String(row[iMaHang] || '').trim() : '';
+        const model = iModel >= 0 ? String(row[iModel] || '').trim() : '';
 
-        // Bỏ qua dòng tiêu đề phụ ở hàng 2 (nếu cột Q ghi chữ "Box Name")
-        if (colQ_Box.toLowerCase() === 'box name' || maHang.toLowerCase() === 'mã hàng') continue;
-
-        // Bỏ qua các dòng trống hoàn toàn ở các cột C, D, E, F, Q
-        if (!colC_No && !colD_Model && !colE_Desc && !colF_Qty && !colQ_Box) continue;
-
-        // Cập nhật nhóm lớn (A. POWER FOR DWDM / B. POWER FOR IP)
-        if (!maHang && colD_Model) {
-          const up = colD_Model.toUpperCase();
-          if (up.includes('POWER FOR') || up.startsWith('A.') || up.startsWith('B.') || up.startsWith('C.')) {
-            currentSection = colD_Model;
-          }
+        // Bắt dòng tiêu đề cụm/trạm ở trên cùng (VD: NHON TRACH (DONG NAI) | Power for DWDM | ...)
+        const rowJoined = row.map(c => String(c || '').trim()).filter(Boolean).join(' ');
+        if (!maHang && !model && rowJoined && rowJoined.includes('|')) {
+          currentSiteHeader = rowJoined.split('|')[0].trim();
+          continue;
         }
 
-        const parsedBoxes = extractBoxListFromCell(colQ_Box);
-        const isMaterialRow = Boolean(maHang && colD_Model);
+        if (!maHang && model) {
+          const up = model.toUpperCase();
+          if (up.includes('POWER FOR') || up.startsWith('A.') || up.startsWith('B.') || up.startsWith('C.')) {
+            currentSection = model;
+          }
+          continue;
+        }
 
-        // Lưu vào danh sách báo cáo (lấy đúng cột C -> F và cột Q)
-        reportRows.push({
-          row_idx: r,
-          is_group: !isMaterialRow,
-          col_c: colC_No,
-          col_d: colD_Model,
-          col_e: colE_Desc,
-          col_f: colF_Qty,
-          col_q: colQ_Box,
-          parsed_boxes: parsedBoxes,
-          site: site
+        if (!maHang || !model || maHang.toLowerCase() === 'mã hàng') continue;
+
+        const desc = iDesc >= 0 ? String(row[iDesc] || '').trim() : '';
+        const qty = iQty >= 0 ? parseFloat(row[iQty]) || 0 : 0;
+        const site = (iSite >= 0 ? String(row[iSite] || '').trim() : '') || currentSiteHeader;
+        const boxRaw = String(row[iBox] || '').trim();
+
+        const boxes = [];
+        if (boxRaw) {
+          boxRaw.split(/[|\n,;]+/).forEach(part => {
+            const clean = part.includes(':') ? part.split(':').pop().trim() : part.trim();
+            if (clean && clean !== '—' && clean !== '-') boxes.push(clean);
+          });
+        }
+
+        const sns = [];
+        [iSn1, iSn2].forEach(idx => {
+          if (idx >= 0 && row[idx]) {
+            const txt = String(row[idx]);
+            if (!txt.toLowerCase().includes('không có')) {
+              txt.split(/[\s,;\n]+/).map(s => s.trim()).filter(s => s.length >= 6 && !s.startsWith('(')).forEach(s => sns.push(s));
+            }
+          }
         });
 
-        // Nếu là dòng vật tư thật thì lưu thêm vào danh sách tra cứu & đối chiếu SN
-        if (isMaterialRow) {
-          const sns = [];
-          [iSn1, iSn2].forEach(idx => {
-            if (row[idx]) {
-              const txt = String(row[idx]);
-              if (!txt.toLowerCase().includes('không có')) {
-                txt.split(/[\s,;\n]+/).map(s => s.trim()).filter(s => s.length >= 6 && !s.startsWith('(')).forEach(s => sns.push(s));
-              }
-            }
-          });
-
-          items.push({
-            ma_hang: maHang,
-            model: colD_Model,
-            desc: colE_Desc,
-            qty: parseFloat(colF_Qty) || 0,
-            site: site,
-            boxes: parsedBoxes,
-            sns: sns,
-            section: currentSection
-          });
-        }
+        items.push({ ma_hang: maHang, model, desc, qty, site, boxes, sns, section: currentSection });
       }
-
-      return { items, reportRows };
+      return items;
     }
 
     async function syncGoogleSheets() {
       const plUrl = document.getElementById('pl-link-input').value.trim();
       const annexUrl = document.getElementById('annex-link-input').value.trim();
+      const webAppUrl = document.getElementById('webapp-url-input').value.trim();
       const btn = document.getElementById('btn-sync');
       const statusEl = document.getElementById('data-summary');
 
+      if (webAppUrl) {
+        localStorage.setItem('kk_v5_webapp_url', webAppUrl);
+      } else {
+        localStorage.removeItem('kk_v5_webapp_url');
+      }
+
       if (!plUrl && !annexUrl) {
+        if (webAppUrl) {
+          document.getElementById('config-box').classList.add('hidden');
+          updateStatsAndHistory();
+          alert("Đã lưu link Apps Script Web App!");
+          return;
+        }
         alert("Anh vui lòng dán ít nhất 1 link Google Sheets (PKL hoặc Annex)!");
         return;
       }
@@ -606,22 +554,18 @@
         if (plUrl) {
           const plRows = await fetchSheetRows(plUrl);
           plBoxes = parsePackingListRows(plRows);
-          localStorage.setItem('kk_v4_pl_boxes', JSON.stringify(plBoxes));
-          localStorage.setItem('kk_v4_pl_url', plUrl);
+          localStorage.setItem('kk_v5_pl_boxes', JSON.stringify(plBoxes));
+          localStorage.setItem('kk_v5_pl_url', plUrl);
         }
         if (annexUrl) {
           const annexRows = await fetchSheetRows(annexUrl);
-          const parsed = parseAnnexData(annexRows);
-          annexItems = parsed.items;
-          annexReportRows = parsed.reportRows;
-          localStorage.setItem('kk_v4_annex_items', JSON.stringify(annexItems));
-          localStorage.setItem('kk_v4_annex_report', JSON.stringify(annexReportRows));
-          localStorage.setItem('kk_v4_annex_url', annexUrl);
+          annexItems = parseAnnexRows(annexRows);
+          localStorage.setItem('kk_v5_annex_items', JSON.stringify(annexItems));
+          localStorage.setItem('kk_v5_annex_url', annexUrl);
         }
 
         document.getElementById('config-box').classList.add('hidden');
         updateStatsAndHistory();
-        renderAnnexReportTable();
         alert(`Đã lưu dữ liệu thành công!\n• Packing List: ${plBoxes.length} Box\n• Annex Cấu hình: ${annexItems.length} dòng vật tư`);
         boxInput.focus();
       } catch (err) {
@@ -986,7 +930,7 @@
     }
 
     // =========================================================================
-    // BƯỚC 4: XÁC NHẬN HOÀN TẤT, ĐÁNH DẤU FILE ANNEX & HIỂN THỊ NHÃN PHÂN LUỒNG
+    // BƯỚC 4: XÁC NHẬN HOÀN TẤT, GHI TRỰC TIẾP LÊN GOOGLE SHEET & HIỂN THỊ NHÃN
     // =========================================================================
     function computeRoutingLabel(boxObj) {
       let centers = new Set();
@@ -1028,7 +972,56 @@
       return `${centerStr} - PW - ${sysStr}`;
     }
 
-    function completeBoxCheck() {
+    // Gửi kết quả sang Apps Script Web App để tick thẳng vào cột U ("Kết Quả") trên Google Sheet Annex
+    async function pushResultToGoogleSheet(record) {
+      const badgeEl = document.getElementById('sheet-write-status');
+      const webAppUrl = (localStorage.getItem('kk_v5_webapp_url') || '').trim();
+      const annexUrl = (localStorage.getItem('kk_v5_annex_url') || '').trim();
+
+      if (!webAppUrl) {
+        badgeEl.style.background = 'rgba(251, 191, 36, 0.25)';
+        badgeEl.style.color = '#fde047';
+        badgeEl.innerText = '⚠️ Chưa dán link Apps Script Web App (mục 3 Bước 1) nên chưa ghi lên GG Sheet.';
+        return;
+      }
+
+      badgeEl.style.background = 'rgba(255, 255, 255, 0.15)';
+      badgeEl.style.color = '#ffffff';
+      badgeEl.innerText = '⏳ Đang tick "' + record.status + '" vào cột Kết Quả trên Google Sheet...';
+
+      const sheetInfo = extractGoogleSheetInfo(annexUrl);
+      const payload = {
+        gid: sheetInfo ? sheetInfo.gid : '',
+        box_name: record.box_name,
+        status: record.status,
+        note: record.note,
+        time: record.time
+      };
+
+      try {
+        const res = await fetch(webAppUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify(payload)
+        });
+        const json = await res.json();
+        if (json.success) {
+          badgeEl.style.background = 'rgba(34, 197, 94, 0.3)';
+          badgeEl.style.color = '#86efac';
+          badgeEl.innerText = json.updatedRows > 0
+            ? `✅ Đã tick "${json.status}" vào ${json.updatedRows} hàng trên tab "${json.sheetName}"!`
+            : `⚠️ Đã kết nối tab "${json.sheetName}" nhưng không tìm thấy Box "${record.box_name}" ở cột Q.`;
+        } else {
+          throw new Error(json.error || 'Lỗi từ Apps Script');
+        }
+      } catch (err) {
+        badgeEl.style.background = 'rgba(239, 68, 68, 0.3)';
+        badgeEl.style.color = '#fca5a5';
+        badgeEl.innerText = '❌ Lỗi ghi Google Sheet: ' + err.message;
+      }
+    }
+
+    async function completeBoxCheck() {
       if (!photoTaken) {
         if (!confirm("Anh chưa chụp hình tổng quan cho Box này. Vẫn xác nhận hoàn tất chứ?")) return;
       }
@@ -1051,7 +1044,7 @@
 
       completedBoxes = completedBoxes.filter(b => b.box_name.toLowerCase() !== record.box_name.toLowerCase());
       completedBoxes.push(record);
-      localStorage.setItem('kk_v4_completed', JSON.stringify(completedBoxes));
+      localStorage.setItem('kk_v5_completed', JSON.stringify(completedBoxes));
 
       document.getElementById('final-routing-label').innerText = routingLabel;
       document.getElementById('final-routing-detail').innerHTML = `
@@ -1061,10 +1054,10 @@
 
       document.getElementById('step-3').classList.add('hidden');
       document.getElementById('step-4').classList.remove('hidden');
-
-      // Tự động cập nhật thống kê, lịch sử và đánh dấu vào bảng "Kết quả file Anex"
       updateStatsAndHistory();
-      renderAnnexReportTable();
+
+      // Gọi API ghi trực tiếp cột Kết Quả lên Google Sheet Annex
+      await pushResultToGoogleSheet(record);
     }
 
     function startNextBox() {
@@ -1072,154 +1065,6 @@
       document.getElementById('step-4').classList.add('hidden');
       document.getElementById('step-2').classList.remove('hidden');
       clearBoxInput();
-    }
-
-    // =========================================================================
-    // BÁO CÁO: "KẾT QUẢ FILE ANEX" (CỘT C -> F, CỘT Q + KẾT QUẢ KIỂM KÊ)
-    // =========================================================================
-    function getAnnexRowCheckResult(rowObj) {
-      if (rowObj.is_group || !rowObj.parsed_boxes || rowObj.parsed_boxes.length === 0) {
-        return { text: '', type: 'NONE' };
-      }
-
-      const doneMap = new Map(completedBoxes.map(b => [b.box_name.toLowerCase(), b]));
-      const matchedRecords = [];
-      let missingCount = 0;
-
-      rowObj.parsed_boxes.forEach(bx => {
-        const rec = doneMap.get(bx.toLowerCase());
-        if (rec) matchedRecords.push(rec);
-        else missingCount++;
-      });
-
-      if (matchedRecords.length === 0) {
-        return { text: 'Chưa kiểm', type: 'PENDING' };
-      }
-
-      // Trường hợp 1 Box Name duy nhất trên dòng Annex
-      if (rowObj.parsed_boxes.length === 1) {
-        const rec = matchedRecords[0];
-        return {
-          text: rec.status === 'OK' ? 'OK' : `NOK${rec.note ? ' (' + rec.note + ')' : ''}`,
-          type: rec.status === 'OK' ? 'OK' : 'NOK'
-        };
-      }
-
-      // Trường hợp nhiều Box Name gộp trên cùng 1 dòng Annex (VD: 12 kiện ắc quy)
-      const okCnt = matchedRecords.filter(r => r.status === 'OK').length;
-      const nokCnt = matchedRecords.filter(r => r.status === 'NOK').length;
-      if (missingCount === 0 && nokCnt === 0) {
-        return { text: `OK (${okCnt}/${rowObj.parsed_boxes.length} kiện)`, type: 'OK' };
-      } else if (nokCnt > 0) {
-        return { text: `NOK (${okCnt} OK, ${nokCnt} NOK, ${missingCount} thiếu)`, type: 'NOK' };
-      } else {
-        return { text: `OK (${okCnt}/${rowObj.parsed_boxes.length} kiện)`, type: 'OK' };
-      }
-    }
-
-    function setAnnexFilter(mode) {
-      annexFilterMode = mode;
-      document.getElementById('flt-all').className = mode === 'ALL' ? 'filter-btn active' : 'filter-btn';
-      document.getElementById('flt-done').className = mode === 'DONE' ? 'filter-btn active' : 'filter-btn';
-      document.getElementById('flt-pending').className = mode === 'PENDING' ? 'filter-btn active' : 'filter-btn';
-      renderAnnexReportTable();
-    }
-
-    function renderAnnexReportTable() {
-      const tbody = document.getElementById('annex-report-tbody');
-      if (!annexReportRows || annexReportRows.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; color:#94a3b8; padding:16px;">Chưa có dữ liệu file Annex. Vui lòng nạp link ở Bước 1.</td></tr>`;
-        return;
-      }
-
-      const htmlRows = [];
-      annexReportRows.forEach(r => {
-        const res = getAnnexRowCheckResult(r);
-
-        if (annexFilterMode === 'DONE' && (r.is_group || (res.type !== 'OK' && res.type !== 'NOK'))) return;
-        if (annexFilterMode === 'PENDING' && (r.is_group || res.type !== 'PENDING')) return;
-
-        if (r.is_group) {
-          htmlRows.push(`
-            <tr class="row-group">
-              <td>${r.col_c}</td>
-              <td colspan="2">${r.col_d} ${r.col_e ? '— ' + r.col_e : ''}</td>
-              <td style="text-align:center;">${r.col_f}</td>
-              <td>${r.col_q}</td>
-              <td></td>
-            </tr>
-          `);
-        } else {
-          let trClass = '';
-          let badgeHtml = `<span class="badge badge-wait">Chưa kiểm</span>`;
-          if (res.type === 'OK') {
-            trClass = 'row-done-ok';
-            badgeHtml = `<span class="badge badge-ok">✅ ${res.text}</span>`;
-          } else if (res.type === 'NOK') {
-            trClass = 'row-done-nok';
-            badgeHtml = `<span class="badge badge-nok">❌ ${res.text}</span>`;
-          } else if (!r.col_q) {
-            badgeHtml = `<span style="color:#94a3b8; font-size:11px;">Không có Box</span>`;
-          }
-
-          htmlRows.push(`
-            <tr class="${trClass}">
-              <td>${r.col_c}</td>
-              <td><strong>${r.col_d}</strong></td>
-              <td>${r.col_e}</td>
-              <td style="text-align:center; font-weight:700;">${r.col_f}</td>
-              <td style="font-family:monospace; font-size:11px;">${r.col_q || '—'}</td>
-              <td>${badgeHtml}</td>
-            </tr>
-          `);
-        }
-      });
-
-      tbody.innerHTML = htmlRows.length > 0
-        ? htmlRows.join('')
-        : `<tr><td colspan="6" style="text-align:center; color:#94a3b8; padding:16px;">Không có dòng nào phù hợp bộ lọc hiện tại.</td></tr>`;
-    }
-
-    function exportAnnexReportExcel() {
-      if (typeof XLSX === 'undefined') return alert("Đang tải thư viện Excel, anh thử lại sau 2 giây!");
-      if (!annexReportRows || annexReportRows.length === 0) return alert("Chưa có dữ liệu file Annex để xuất báo cáo!");
-
-      // Tạo mảng dữ liệu chuẩn theo đúng tiêu đề "Kết quả file Anex"
-      const aoa = [
-        ["Kết quả file Anex"],
-        ["Ngày xuất báo cáo: " + new Date().toLocaleString('vi-VN')],
-        [],
-        ["No. (Cột C)", "Model (Cột D)", "Description (Cột E)", "QTY (Cột F)", "Box Name (Cột Q)", "Kết quả kiểm kê"]
-      ];
-
-      annexReportRows.forEach(r => {
-        const res = getAnnexRowCheckResult(r);
-        aoa.push([
-          r.col_c,
-          r.col_d,
-          r.col_e,
-          r.col_f,
-          r.col_q,
-          res.text
-        ]);
-      });
-
-      const wb = XLSX.utils.book_new();
-      const ws = XLSX.utils.aoa_to_sheet(aoa);
-      ws['!cols'] = [
-        { wch: 12 }, // Cột C: No.
-        { wch: 26 }, // Cột D: Model
-        { wch: 52 }, // Cột E: Description
-        { wch: 10 }, // Cột F: QTY
-        { wch: 32 }, // Cột Q: Box Name
-        { wch: 24 }  // Kết quả kiểm kê
-      ];
-      // Merge ô tiêu đề A1:F1
-      ws['!merges'] = [{ s: { r: 0, c: 0 }, e: { r: 0, c: 5 } }];
-
-      XLSX.utils.book_append_sheet(wb, ws, "Ket_qua_file_Anex");
-      const fileName = `Ket_qua_file_Anex_${new Date().toISOString().slice(0,10)}.xlsx`;
-      XLSX.writeFile(wb, fileName);
     }
 
     // =========================================================================
@@ -1240,9 +1085,10 @@
       document.getElementById('checked-count').innerText = completedBoxes.length;
 
       const summaryEl = document.getElementById('data-summary');
-      if (plBoxes.length > 0 || annexItems.length > 0) {
+      const hasWebApp = Boolean((localStorage.getItem('kk_v5_webapp_url') || '').trim());
+      if (plBoxes.length > 0 || annexItems.length > 0 || hasWebApp) {
         summaryEl.className = 'gs-status ok';
-        summaryEl.innerHTML = `✅ Đã lưu dữ liệu: <strong>${plBoxes.length} Box (PKL)</strong> • <strong>${annexItems.length} dòng vật tư (Annex)</strong>`;
+        summaryEl.innerHTML = `✅ PKL: <strong>${plBoxes.length} Box</strong> • Annex: <strong>${annexItems.length} dòng</strong> • Ghi cột Kết Quả: <strong>${hasWebApp ? 'Đã kết nối' : 'Chưa gắn Web App'}</strong>`;
       }
 
       const listEl = document.getElementById('history-list');
@@ -1300,17 +1146,15 @@
     }
 
     function clearCheckedHistory() {
-      if (confirm("Xóa toàn bộ lịch sử các Box đã quét? (Dữ liệu Annex & PKL vẫn giữ nguyên)")) {
+      if (confirm("Xóa toàn bộ lịch sử các Box đã quét? (Dữ liệu trên Google Sheet vẫn giữ nguyên)")) {
         completedBoxes = [];
-        localStorage.removeItem('kk_v4_completed');
+        localStorage.removeItem('kk_v5_completed');
         updateStatsAndHistory();
-        renderAnnexReportTable();
       }
     }
 
     window.onload = () => {
       updateStatsAndHistory();
-      renderAnnexReportTable();
       boxInput.focus();
     };
   </script>
