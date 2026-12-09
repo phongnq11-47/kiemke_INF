@@ -133,14 +133,14 @@
 
   <div class="header">
     <h2>📦 TOOL KIỂM KHO BOX &amp; SERIAL NUMBER</h2>
-    <p>Đồng bộ Annex &amp; PKL • Quét TEC-IT • Chụp ảnh • Tự động tick cột Kết Quả</p>
+    <p>Đồng bộ Annex (1 hoặc nhiều sheet) &amp; PKL • Quét TEC-IT • Tick cột cuối</p>
   </div>
 
   <!-- Bảng đếm số lượng Box -->
   <div class="stats">
     <div class="stat-box">
       <span class="stat-num text-blue" id="stat-total">0</span>
-      <span class="stat-label">Tổng Box PKL</span>
+      <span class="stat-label">Tổng Box</span>
     </div>
     <div class="stat-box">
       <span class="stat-num text-green" id="stat-ok">0</span>
@@ -163,24 +163,24 @@
       <button class="btn btn-warning btn-sm" onclick="toggleConfigBox()">⚙️ Cài đặt Link</button>
     </div>
     <div id="data-summary" class="gs-status">
-      Chưa có dữ liệu. Bấm <strong>Cài đặt Link</strong> để nhập link PKL, link Annex và link Web App ghi kết quả.
+      Chưa có dữ liệu. Bấm <strong>Cài đặt Link</strong> để nhập link PKL, link Annex (1 sheet hoặc nhiều sheet) và link Web App.
     </div>
 
     <div id="config-box" class="gs-box hidden">
       <div class="gs-group">
-        <label>1. Link Google Sheet — PACKING LIST (tab PACKING LIST):</label>
+        <label>1. Link Google Sheet — PACKING LIST (tùy chọn nếu Annex đã đủ thông tin):</label>
         <input type="url" id="pl-link-input" class="gs-input" placeholder="https://docs.google.com/spreadsheets/d/.../edit#gid=...">
       </div>
       <div class="gs-group">
-        <label>2. Link Google Sheet — CẤU HÌNH TRẠM / ANNEX (tab tỉnh/thành):</label>
-        <input type="url" id="annex-link-input" class="gs-input" placeholder="https://docs.google.com/spreadsheets/d/.../edit#gid=...">
+        <label>2. Link Google Sheet — FILE ANNEX (hỗ trợ cả file 1 sheet lẫn file nhiều sheet):</label>
+        <input type="url" id="annex-link-input" class="gs-input" placeholder="https://docs.google.com/spreadsheets/d/.../edit">
       </div>
       <div class="gs-group">
-        <label>3. Link Apps Script Web App (để tự động tick OK/NOK vào cột "Kết Quả"):</label>
+        <label>3. Link Apps Script Web App (tự động đánh dấu OK/NOK ở cột cuối cùng mỗi sheet):</label>
         <input type="url" id="webapp-url-input" class="gs-input" placeholder="https://script.google.com/macros/s/.../exec">
       </div>
-      <div style="font-size:11px; color:#555; margin-bottom:8px;">
-        💡 Bật chia sẻ <strong>"Bất kỳ ai có đường liên kết -> Người xem"</strong> trên cả 2 file Sheet (copy đúng URL có <code>gid=...</code>). Dán thêm link Web App (mục 3) để web tự ghi thẳng vào cột <strong>Kết Quả</strong> trên file Annex.
+      <div style="font-size:11px; color:#555; margin-bottom:8px; line-height:1.45;">
+        💡 <strong>Mẹo nạp nhiều sheet cùng lúc:</strong> Xóa đoạn <code>#gid=...</code> ở cuối link Annex (chỉ giữ <code>.../edit</code>), hệ thống sẽ tự tải toàn bộ các tab trạm trong file (như 21 trạm WDM). Nếu giữ <code>#gid=...</code>, hệ thống chỉ tải tab đó.
       </div>
       <button id="btn-sync" class="btn btn-primary" onclick="syncGoogleSheets()">🔄 LẤY &amp; LƯU THÔNG TIN</button>
     </div>
@@ -258,7 +258,7 @@
 
     <div class="routing-card">
       <div class="routing-sub">Nhãn phân luồng chuyển hàng</div>
-      <div class="routing-code" id="final-routing-label">TT1 - PW - DWDM</div>
+      <div class="routing-code" id="final-routing-label">TTCMKV BA RIA - PW - DWDM</div>
       <div class="routing-detail" id="final-routing-detail"></div>
       <div id="sheet-write-status" class="sheet-sync-badge">⏳ Đang đồng bộ lên Google Sheet...</div>
     </div>
@@ -292,9 +292,9 @@
     // =========================================================================
     // DỮ LIỆU & TRẠNG THÁI LƯU TRỮ LOCALSTORAGE
     // =========================================================================
-    let plBoxes = JSON.parse(localStorage.getItem('kk_v5_pl_boxes') || '[]');
-    let annexItems = JSON.parse(localStorage.getItem('kk_v5_annex_items') || '[]');
-    let completedBoxes = JSON.parse(localStorage.getItem('kk_v5_completed') || '[]');
+    let plBoxes = JSON.parse(localStorage.getItem('kk_v6_pl_boxes') || '[]');
+    let annexItems = JSON.parse(localStorage.getItem('kk_v6_annex_items') || '[]');
+    let completedBoxes = JSON.parse(localStorage.getItem('kk_v6_completed') || '[]');
 
     let activeBox = null;
     let currentStatus = 'OK';
@@ -304,9 +304,9 @@
     const boxInput = document.getElementById('box-input');
     const clearBoxBtn = document.getElementById('btn-clear-box');
 
-    document.getElementById('pl-link-input').value = localStorage.getItem('kk_v5_pl_url') || '';
-    document.getElementById('annex-link-input').value = localStorage.getItem('kk_v5_annex_url') || '';
-    document.getElementById('webapp-url-input').value = localStorage.getItem('kk_v5_webapp_url') || '';
+    document.getElementById('pl-link-input').value = localStorage.getItem('kk_v6_pl_url') || '';
+    document.getElementById('annex-link-input').value = localStorage.getItem('kk_v6_annex_url') || '';
+    document.getElementById('webapp-url-input').value = localStorage.getItem('kk_v6_webapp_url') || '';
 
     boxInput.addEventListener('input', () => {
       clearBoxBtn.classList.toggle('hidden', boxInput.value.trim().length === 0);
@@ -331,20 +331,22 @@
     }
 
     // =========================================================================
-    // BƯỚC 1: TẢI & PARSE 2 LINK GOOGLE SHEETS (PKL & ANNEX)
+    // BƯỚC 1: TẢI & PARSE GOOGLE SHEETS (HỖ TRỢ CẢ 1 SHEET LẪN NHIỀU SHEET)
     // =========================================================================
     function extractGoogleSheetInfo(url) {
       if (!url) return null;
       const idMatch = url.match(/\/spreadsheets\/d\/([a-zA-Z0-9-_]+)/);
       if (!idMatch) return null;
       const gidMatch = url.match(/[#&?]gid=([0-9]+)/);
-      return { id: idMatch[1], gid: gidMatch ? gidMatch[1] : '0' };
+      return {
+        id: idMatch[1],
+        gid: gidMatch ? gidMatch[1] : null
+      };
     }
 
-    async function fetchSheetRows(url) {
-      const info = extractGoogleSheetInfo(url.trim());
-      if (!info) throw new Error("Đường link Google Sheets không hợp lệ.");
-      const gvizUrl = `https://docs.google.com/spreadsheets/d/${info.id}/gviz/tq?tqx=out:csv&gid=${info.gid}`;
+    // Tải 1 tab qua gviz CSV
+    async function fetchSingleTabCsv(spreadsheetId, gid) {
+      const gvizUrl = `https://docs.google.com/spreadsheets/d/${spreadsheetId}/gviz/tq?tqx=out:csv&gid=${gid || '0'}`;
       const res = await fetch(gvizUrl);
       if (!res.ok) throw new Error(`Lỗi tải dữ liệu (HTTP ${res.status}). Kiểm tra lại quyền chia sẻ.`);
       const csvText = await res.text();
@@ -354,6 +356,23 @@
       const wb = XLSX.read(csvText, { type: 'string' });
       const ws = wb.Sheets[wb.SheetNames[0]];
       return XLSX.utils.sheet_to_json(ws, { header: 1, defval: '' });
+    }
+
+    // Tải toàn bộ workbook .xlsx từ Google Sheets (đọc được tất cả các sheet trong 1 lần gọi)
+    async function fetchAllSheetsWorkbook(spreadsheetId) {
+      const exportUrl = `https://docs.google.com/spreadsheets/d/${spreadsheetId}/export?format=xlsx`;
+      const res = await fetch(exportUrl);
+      if (!res.ok) throw new Error(`Không thể tải toàn bộ các sheet (HTTP ${res.status}). Hãy kiểm tra quyền chia sẻ công khai.`);
+      const arrayBuf = await res.arrayBuffer();
+      const wb = XLSX.read(arrayBuf, { type: 'array' });
+      const result = [];
+      wb.SheetNames.forEach(sheetName => {
+        if (sheetName.trim().toUpperCase() === 'TRA CUU KIEN') return; // Bỏ qua tab tổng hợp tra cứu phụ
+        const ws = wb.Sheets[sheetName];
+        const rows = XLSX.utils.sheet_to_json(ws, { header: 1, defval: '' });
+        result.push({ sheetName, rows });
+      });
+      return result;
     }
 
     // Parse file Packing List (PKL)
@@ -445,65 +464,92 @@
       return Array.from(boxMap.values());
     }
 
-    // Parse file Cấu hình Trạm (ANNEX)
-    function parseAnnexRows(rows) {
-      if (rows.length < 2) return [];
-      const h0 = rows[0].map(c => String(c || '').toLowerCase().trim());
-      const h1 = (rows[1] || []).map(c => String(c || '').toLowerCase().trim());
+    // Parse 1 sheet của file Annex / BBNT (hỗ trợ cả format cũ lẫn format mới "PL BBNT_WDM_HO CHI MINH_SN 02DEC")
+    function parseSingleAnnexSheet(rows, sheetName = '') {
+      if (!rows || rows.length < 3) return [];
+
+      // Dò dòng tiêu đề trong 6 dòng đầu tiên
+      let headerIdx = -1;
+      for (let i = 0; i < Math.min(6, rows.length); i++) {
+        const line = rows[i].map(c => String(c || '').toLowerCase().trim());
+        if (line.some(c => c.includes('box name')) || line.some(c => c.includes('ký, mã hiệu') || c.includes('mã hàng'))) {
+          headerIdx = i;
+          break;
+        }
+      }
+      if (headerIdx === -1) return [];
+
+      const hMain = rows[headerIdx].map(c => String(c || '').toLowerCase().trim());
+      const hNext = (rows[headerIdx + 1] || []).map(c => String(c || '').toLowerCase().trim());
       const findCol = (kws) => {
-        for (let i = 0; i < Math.max(h0.length, h1.length); i++) {
-          const text = `${h0[i] || ''} ${h1[i] || ''}`;
+        for (let i = 0; i < Math.max(hMain.length, hNext.length); i++) {
+          const text = `${hMain[i] || ''} ${hNext[i] || ''}`;
           if (kws.some(k => text.includes(k))) return i;
         }
         return -1;
       };
 
-      const iMaHang = findCol(['mã hàng']);
+      const iCode = findCol(['ký, mã hiệu', 'mã hàng']);
       const iModel = findCol(['model']);
-      const iDesc = findCol(['description']);
-      const iQty = findCol(['qty']);
-      const iSn1 = findCol(['serial number (bộ 1)', 'serial number']);
+      const iDesc = findCol(['mô tả', 'description']);
+      const iUom = findCol(['đơn vị', 'uom']);
+      const iQty = findCol(['số lượng', 'qty', 'số\nlượng']);
+      const iSn1 = findCol(['số serial number', 'serial number (bộ 1)', 'serial number']);
       const iSn2 = findCol(['serial number (bộ 2)']);
-      const iSite = findCol(['site triển khai']);
-      const iBox = findCol(['box name']) >= 0 ? findCol(['box name']) : 15; // Tự dò cột Box Name (P=15 hoặc Q=16)
+      const iSite = findCol(['điểm lắp', 'site triển khai']);
+      const iCase = findCol(['pallet / case no', 'pallet / kiện', 'case no']);
+      const iBox = findCol(['box name']);
 
       let currentSection = '';
-      let currentSiteHeader = '';
+      let currentSiteHeader = sheetName;
       const items = [];
 
-      for (let r = 1; r < rows.length; r++) {
+      // Nhận diện loại hệ thống từ tiêu đề đầu file hoặc tên sheet (VD: WDM -> DWDM)
+      const topTitle = rows.slice(0, headerIdx).map(r => r.join(' ')).join(' ').toUpperCase();
+      if (topTitle.includes('WDM') || topTitle.includes('DWDM')) currentSection = 'DWDM';
+
+      for (let r = headerIdx + 1; r < rows.length; r++) {
         const row = rows[r];
-        const maHang = iMaHang >= 0 ? String(row[iMaHang] || '').trim() : '';
-        const model = iModel >= 0 ? String(row[iModel] || '').trim() : '';
+        const colTT = String(row[0] || '').trim();
+        const colB = String(row[1] || '').trim();
+        const codeVal = iCode >= 0 ? String(row[iCode] || '').trim() : '';
+        const modelVal = iModel >= 0 ? String(row[iModel] || '').trim() : codeVal;
+        const descVal = iDesc >= 0 ? String(row[iDesc] || '').trim() : '';
+        const boxRaw = iBox >= 0 ? String(row[iBox] || '').trim() : '';
 
-        // Bắt dòng tiêu đề cụm/trạm ở trên cùng (VD: NHON TRACH (DONG NAI) | Power for DWDM | ...)
-        const rowJoined = row.map(c => String(c || '').trim()).filter(Boolean).join(' ');
-        if (!maHang && !model && rowJoined && rowJoined.includes('|')) {
-          currentSiteHeader = rowJoined.split('|')[0].trim();
+        // Bỏ qua dòng tiêu đề phụ hoặc dòng trống
+        if (boxRaw.toLowerCase() === 'box name' || codeVal.toLowerCase() === 'ký, mã hiệu' || codeVal.toLowerCase() === 'mã hàng') continue;
+        if (!colTT && !colB && !codeVal && !descVal && !boxRaw) continue;
+
+        // Dòng nhóm (có số thứ tự TT ở cột A như 1, 1.1, 1.4... và tên nhóm ở cột B)
+        if (colTT && !codeVal && !descVal) {
+          if (colB.toUpperCase().includes('POWER FOR DWDM')) currentSection = 'DWDM';
+          else if (colB.toUpperCase().includes('POWER FOR IP')) currentSection = 'IP';
+          else if (colB.toUpperCase().includes('OPTICAL') || colB.toUpperCase().includes('WDM') || colB.toUpperCase().includes('TRANSPONDER')) currentSection = 'DWDM';
           continue;
         }
 
-        if (!maHang && model) {
-          const up = model.toUpperCase();
-          if (up.includes('POWER FOR') || up.startsWith('A.') || up.startsWith('B.') || up.startsWith('C.')) {
-            currentSection = model;
-          }
+        // Bắt dòng tiêu đề nhóm cũ (không có mã hàng, model ghi A. POWER FOR...)
+        if (!codeVal && modelVal && !descVal) {
+          const up = modelVal.toUpperCase();
+          if (up.includes('DWDM')) currentSection = 'DWDM';
+          else if (up.includes('IP')) currentSection = 'IP';
           continue;
         }
 
-        if (!maHang || !model || maHang.toLowerCase() === 'mã hàng') continue;
-
-        const desc = iDesc >= 0 ? String(row[iDesc] || '').trim() : '';
         const qty = iQty >= 0 ? parseFloat(row[iQty]) || 0 : 0;
+        const uom = iUom >= 0 ? String(row[iUom] || '').trim() : 'PCS';
         const site = (iSite >= 0 ? String(row[iSite] || '').trim() : '') || currentSiteHeader;
-        const boxRaw = String(row[iBox] || '').trim();
+        const caseNo = iCase >= 0 ? String(row[iCase] || '').trim() : '';
+
+        // Bỏ qua các dòng không giao (SL = 0 và không có Box Name)
+        if (qty === 0 && !boxRaw) continue;
 
         const boxes = [];
         if (boxRaw) {
           boxRaw.split(/[|\r\n,;]+/).forEach(part => {
             const trimmed = part.trim();
             if (!trimmed || trimmed === '—' || trimmed === '-') return;
-            // Định dạng "case : boxname" (VD: "9: 70411A35398" hoặc "2: 70411A34989") -> lấy phần sau dấu ":" cuối cùng
             const clean = trimmed.includes(':') ? trimmed.split(':').pop().trim() : trimmed;
             if (clean && clean !== '—' && clean !== '-') boxes.push(clean);
           });
@@ -512,15 +558,32 @@
         const sns = [];
         [iSn1, iSn2].forEach(idx => {
           if (idx >= 0 && row[idx]) {
-            const txt = String(row[idx]);
-            if (!txt.toLowerCase().includes('không có')) {
-              txt.split(/[\s,;\n]+/).map(s => s.trim()).filter(s => s.length >= 6 && !s.startsWith('(')).forEach(s => sns.push(s));
+            const txt = String(row[idx]).trim();
+            const low = txt.toLowerCase();
+            if (txt && !low.includes('không có sn') && !low.includes('không giao') && !low.includes('không áp dụng') && !low.includes('không có trong')) {
+              txt.split(/[\s,;\n]+/).map(s => s.trim()).filter(s => s.length >= 5 && !s.startsWith('(')).forEach(s => sns.push(s));
             }
           }
         });
 
-        items.push({ ma_hang: maHang, model, desc, qty, site, boxes, sns, section: currentSection });
+        // Dòng vật tư hợp lệ (có Box Name hoặc có mã hàng/mô tả)
+        if (boxes.length > 0 || codeVal || descVal) {
+          items.push({
+            sheet_name: sheetName,
+            ma_hang: codeVal,
+            model: modelVal || codeVal || 'Vật tư phụ kiện',
+            desc: descVal,
+            qty: qty,
+            uom: uom,
+            site: site,
+            case_no: caseNo,
+            boxes: boxes,
+            sns: sns,
+            section: currentSection || 'DWDM'
+          });
+        }
       }
+
       return items;
     }
 
@@ -531,11 +594,8 @@
       const btn = document.getElementById('btn-sync');
       const statusEl = document.getElementById('data-summary');
 
-      if (webAppUrl) {
-        localStorage.setItem('kk_v5_webapp_url', webAppUrl);
-      } else {
-        localStorage.removeItem('kk_v5_webapp_url');
-      }
+      if (webAppUrl) localStorage.setItem('kk_v6_webapp_url', webAppUrl);
+      else localStorage.removeItem('kk_v6_webapp_url');
 
       if (!plUrl && !annexUrl) {
         if (webAppUrl) {
@@ -544,7 +604,7 @@
           alert("Đã lưu link Apps Script Web App!");
           return;
         }
-        alert("Anh vui lòng dán ít nhất 1 link Google Sheets (PKL hoặc Annex)!");
+        alert("Anh vui lòng dán ít nhất 1 link Google Sheets (Annex hoặc PKL)!");
         return;
       }
 
@@ -555,21 +615,46 @@
 
       try {
         if (plUrl) {
-          const plRows = await fetchSheetRows(plUrl);
+          const plInfo = extractGoogleSheetInfo(plUrl);
+          if (!plInfo) throw new Error("Link Packing List không hợp lệ.");
+          const plRows = await fetchSingleTabCsv(plInfo.id, plInfo.gid || '0');
           plBoxes = parsePackingListRows(plRows);
-          localStorage.setItem('kk_v5_pl_boxes', JSON.stringify(plBoxes));
-          localStorage.setItem('kk_v5_pl_url', plUrl);
+          localStorage.setItem('kk_v6_pl_boxes', JSON.stringify(plBoxes));
+          localStorage.setItem('kk_v6_pl_url', plUrl);
+        } else {
+          plBoxes = [];
+          localStorage.removeItem('kk_v6_pl_boxes');
+          localStorage.removeItem('kk_v6_pl_url');
         }
+
+        let loadedSheetsCount = 0;
         if (annexUrl) {
-          const annexRows = await fetchSheetRows(annexUrl);
-          annexItems = parseAnnexRows(annexRows);
-          localStorage.setItem('kk_v5_annex_items', JSON.stringify(annexItems));
-          localStorage.setItem('kk_v5_annex_url', annexUrl);
+          const annexInfo = extractGoogleSheetInfo(annexUrl);
+          if (!annexInfo) throw new Error("Link Annex không hợp lệ.");
+
+          if (annexInfo.gid) {
+            // Link chỉ định 1 sheet cụ thể (#gid=...)
+            const rows = await fetchSingleTabCsv(annexInfo.id, annexInfo.gid);
+            annexItems = parseSingleAnnexSheet(rows, 'Sheet chỉ định');
+            loadedSheetsCount = 1;
+          } else {
+            // Link tổng không có gid -> tải toàn bộ các sheet trong file
+            const allSheets = await fetchAllSheetsWorkbook(annexInfo.id);
+            annexItems = [];
+            allSheets.forEach(sh => {
+              const parsed = parseSingleAnnexSheet(sh.rows, sh.sheetName);
+              annexItems.push(...parsed);
+              if (parsed.length > 0) loadedSheetsCount++;
+            });
+          }
+
+          localStorage.setItem('kk_v6_annex_items', JSON.stringify(annexItems));
+          localStorage.setItem('kk_v6_annex_url', annexUrl);
         }
 
         document.getElementById('config-box').classList.add('hidden');
         updateStatsAndHistory();
-        alert(`Đã lưu dữ liệu thành công!\n• Packing List: ${plBoxes.length} Box\n• Annex Cấu hình: ${annexItems.length} dòng vật tư`);
+        alert(`Đã lưu dữ liệu thành công!\n• Annex: ${annexItems.length} dòng vật tư (${loadedSheetsCount} sheet)\n• Packing List: ${plBoxes.length} Box`);
         boxInput.focus();
       } catch (err) {
         statusEl.className = "gs-status err";
@@ -617,8 +702,8 @@
       );
 
       const boxName = plBox ? (plBox.box_name || rawCode) : rawCode;
-      const caseNo = plBox ? plBox.case_no : 'Ngoài PKL';
-      const note = plBox ? plBox.note : '';
+      const caseNo = plBox ? plBox.case_no : (matchedAnnex[0]?.case_no || 'Ngoài DS');
+      const note = plBox ? plBox.note : (matchedAnnex[0]?.site ? `Site: ${matchedAnnex[0].site}` : '');
 
       let components = [];
       if (plBox && plBox.items.length > 0) {
@@ -635,7 +720,7 @@
           model: a.model,
           desc: a.desc,
           qty: a.qty,
-          uom: 'PCS',
+          uom: a.uom || 'PCS',
           expected_sns: a.sns || [],
           alt_sns: []
         }));
@@ -645,7 +730,7 @@
         box_name: boxName,
         case_no: caseNo,
         note: note,
-        found_in_pkl: !!plBox,
+        found_in_data: Boolean(plBox || matchedAnnex.length > 0),
         matched_annex: matchedAnnex,
         components: components,
         sn_results: []
@@ -661,17 +746,18 @@
 
       detailSec.classList.remove('hidden');
 
-      if (activeBox.found_in_pkl || activeBox.matched_annex.length > 0) {
+      if (activeBox.found_in_data) {
+        const sheetTags = [...new Set(activeBox.matched_annex.map(a => a.sheet_name).filter(s => s && s !== 'Sheet chỉ định'))].join(', ');
         metaBox.className = 'box-meta';
         metaBox.innerHTML = `
           <div>📦 <strong>BOX NAME:</strong> <span style="color:#0052cc; font-size:15px;">${activeBox.box_name}</span></div>
-          <div>🔢 <strong>CASE NO:</strong> <strong>${activeBox.case_no}</strong></div>
-          ${activeBox.note ? `<div style="font-size:12px; color:#475569; margin-top:2px;">📝 <strong>Ghi chú PKL:</strong> ${activeBox.note}</div>` : ''}
+          <div>🔢 <strong>CASE NO:</strong> <strong>${activeBox.case_no}</strong> ${sheetTags ? `• 📑 Sheet: <strong>${sheetTags}</strong>` : ''}</div>
+          ${activeBox.note ? `<div style="font-size:12px; color:#475569; margin-top:2px;">📍 <strong>Thông tin:</strong> ${activeBox.note}</div>` : ''}
         `;
       } else {
         metaBox.className = 'box-meta warn';
         metaBox.innerHTML = `
-          <div>⚠️ <strong>Không tìm thấy Box "${activeBox.box_name}" trong PKL/Annex!</strong></div>
+          <div>⚠️ <strong>Không tìm thấy Box "${activeBox.box_name}" trong Annex/PKL!</strong></div>
           <div style="font-size:12px; margin-top:4px;">Anh vẫn có thể tiếp tục sang Bước 3 để đánh dấu NOK/OK và chụp hình ghi nhận.</div>
         `;
       }
@@ -723,7 +809,7 @@
             globalSnIdx++;
           });
         } else {
-          html += `<div style="font-size:12px; color:#1e8e3e; font-weight:600;">✔️ Vật tư không quản lý Serial Number (Đối chiếu số lượng ${comp.qty} ${comp.uom}).</div>`;
+          html += `<div style="font-size:12px; color:#1e8e3e; font-weight:600;">✔️ Vật tư phụ kiện không có Serial Number (Đối chiếu số lượng ${comp.qty} ${comp.uom}).</div>`;
         }
 
         html += `</div>`;
@@ -794,7 +880,7 @@
       });
       activeBox.sn_results = scannedSns;
 
-      selectBoxStatus((hasSnMismatch || !activeBox.found_in_pkl) ? 'NOK' : 'OK');
+      selectBoxStatus((hasSnMismatch || !activeBox.found_in_data) ? 'NOK' : 'OK');
       document.getElementById('box-note-input').value = hasSnMismatch ? 'Lệch Serial Number thực tế' : '';
       document.getElementById('step3-boxname').innerText = `${activeBox.box_name} (Case #${activeBox.case_no})`;
 
@@ -934,15 +1020,18 @@
     }
 
     // =========================================================================
-    // BƯỚC 4: XÁC NHẬN HOÀN TẤT, GHI TRỰC TIẾP LÊN GOOGLE SHEET & HIỂN THỊ NHÃN
+    // BƯỚC 4: XÁC NHẬN HOÀN TẤT, GHI LÊN CỘT CUỐI GOOGLE SHEET & HIỂN THỊ NHÃN
     // =========================================================================
     function computeRoutingLabel(boxObj) {
+      // 1. Xác định Trung tâm / Điểm lắp (Site)
       let centers = new Set();
       boxObj.matched_annex.forEach(a => {
-        const s = (a.site || '').toUpperCase();
-        if (s.includes('TT1')) centers.add('TT1');
-        if (s.includes('TT2')) centers.add('TT2');
-        if (!s.includes('TT1') && !s.includes('TT2') && a.site) centers.add(a.site);
+        const s = (a.site || '').trim();
+        if (!s) return;
+        const up = s.toUpperCase();
+        if (up.includes('TT1')) centers.add('TT1');
+        else if (up.includes('TT2')) centers.add('TT2');
+        else centers.add(s);
       });
 
       if (centers.size === 0 && boxObj.note) {
@@ -956,6 +1045,7 @@
       }
       const centerStr = centers.size > 0 ? Array.from(centers).join('+') : 'CHUA_RO_TT';
 
+      // 2. Xác định Thiết bị / Hệ thống (DWDM, IP, ACCU...)
       let systems = new Set();
       boxObj.matched_annex.forEach(a => {
         const sec = (a.section || '').toUpperCase();
@@ -966,7 +1056,7 @@
 
       if (systems.size === 0) {
         const combinedText = `${boxObj.note} ${boxObj.components.map(c => c.desc + ' ' + c.model).join(' ')}`.toUpperCase();
-        if (combinedText.includes('DWDM')) systems.add('DWDM');
+        if (combinedText.includes('DWDM') || combinedText.includes('OSN 9800') || combinedText.includes('ETSI RACK')) systems.add('DWDM');
         else if (combinedText.includes('BATTERY') || combinedText.includes('1000AH') || combinedText.includes('2000AH') || combinedText.includes('WSD')) systems.add('ACCU');
         else if (combinedText.includes('MTS960') || combinedText.includes('ETP48') || combinedText.includes('EMBEDDED POWER') || combinedText.includes('RECTIFIER')) systems.add('NGUON');
         else systems.add('THIET_BI');
@@ -976,11 +1066,10 @@
       return `${centerStr} - PW - ${sysStr}`;
     }
 
-    // Gửi kết quả sang Apps Script Web App để tick thẳng vào cột U ("Kết Quả") trên Google Sheet Annex
     async function pushResultToGoogleSheet(record) {
       const badgeEl = document.getElementById('sheet-write-status');
-      const webAppUrl = (localStorage.getItem('kk_v5_webapp_url') || '').trim();
-      const annexUrl = (localStorage.getItem('kk_v5_annex_url') || '').trim();
+      const webAppUrl = (localStorage.getItem('kk_v6_webapp_url') || '').trim();
+      const annexUrl = (localStorage.getItem('kk_v6_annex_url') || '').trim();
 
       if (!webAppUrl) {
         badgeEl.style.background = 'rgba(251, 191, 36, 0.25)';
@@ -991,11 +1080,12 @@
 
       badgeEl.style.background = 'rgba(255, 255, 255, 0.15)';
       badgeEl.style.color = '#ffffff';
-      badgeEl.innerText = '⏳ Đang tick "' + record.status + '" vào cột Kết Quả trên Google Sheet...';
+      badgeEl.innerText = '⏳ Đang đánh dấu "' + record.status + '" ở cột cuối Google Sheet...';
 
       const sheetInfo = extractGoogleSheetInfo(annexUrl);
       const payload = {
-        gid: sheetInfo ? sheetInfo.gid : '',
+        gid: sheetInfo && sheetInfo.gid ? sheetInfo.gid : '',
+        all_sheets: !(sheetInfo && sheetInfo.gid),
         box_name: record.box_name,
         status: record.status,
         note: record.note,
@@ -1013,8 +1103,8 @@
           badgeEl.style.background = 'rgba(34, 197, 94, 0.3)';
           badgeEl.style.color = '#86efac';
           badgeEl.innerText = json.updatedRows > 0
-            ? `✅ Đã tick "${json.status}" vào ${json.updatedRows} hàng trên tab "${json.sheetName}"!`
-            : `⚠️ Đã kết nối tab "${json.sheetName}" nhưng không tìm thấy Box "${record.box_name}" ở cột Box Name.`;
+            ? `✅ Đã đánh dấu "${json.status}" vào ${json.updatedRows} hàng trên sheet "${json.sheetName}"!`
+            : `⚠️ Đã kết nối file nhưng không tìm thấy Box "${record.box_name}" trong cột Box Name.`;
         } else {
           throw new Error(json.error || 'Lỗi từ Apps Script');
         }
@@ -1048,7 +1138,7 @@
 
       completedBoxes = completedBoxes.filter(b => b.box_name.toLowerCase() !== record.box_name.toLowerCase());
       completedBoxes.push(record);
-      localStorage.setItem('kk_v5_completed', JSON.stringify(completedBoxes));
+      localStorage.setItem('kk_v6_completed', JSON.stringify(completedBoxes));
 
       document.getElementById('final-routing-label').innerText = routingLabel;
       document.getElementById('final-routing-detail').innerHTML = `
@@ -1060,7 +1150,6 @@
       document.getElementById('step-4').classList.remove('hidden');
       updateStatsAndHistory();
 
-      // Gọi API ghi trực tiếp cột Kết Quả lên Google Sheet Annex
       await pushResultToGoogleSheet(record);
     }
 
@@ -1075,24 +1164,31 @@
     // CHỨC NĂNG PHỤ: ĐẾM SỐ BOX & XEM LẠI KẾT QUẢ CÁC BOX ĐÃ QUÉT
     // =========================================================================
     function updateStatsAndHistory() {
-      const totalPkl = plBoxes.length;
+      // Tổng Box lấy từ PKL nếu có, nếu không thì lấy tập hợp Box Name duy nhất từ Annex
+      const allKnownBoxes = new Set();
+      plBoxes.forEach(b => { if (b.box_name) allKnownBoxes.add(b.box_name.toLowerCase()); });
+      if (allKnownBoxes.size === 0) {
+        annexItems.forEach(a => a.boxes.forEach(bx => allKnownBoxes.add(bx.toLowerCase())));
+      }
+
+      const totalCount = allKnownBoxes.size;
       const okCount = completedBoxes.filter(b => b.status === 'OK').length;
       const nokCount = completedBoxes.filter(b => b.status === 'NOK').length;
-      const matchedPklNames = new Set(plBoxes.map(b => b.box_name.toLowerCase()));
-      const doneInPkl = completedBoxes.filter(b => matchedPklNames.has(b.box_name.toLowerCase())).length;
-      const remain = Math.max(0, totalPkl - doneInPkl);
+      const doneKnown = completedBoxes.filter(b => allKnownBoxes.has(b.box_name.toLowerCase())).length;
+      const remain = Math.max(0, totalCount - doneKnown);
 
-      document.getElementById('stat-total').innerText = totalPkl;
+      document.getElementById('stat-total').innerText = totalCount;
       document.getElementById('stat-ok').innerText = okCount;
       document.getElementById('stat-nok').innerText = nokCount;
       document.getElementById('stat-remain').innerText = remain;
       document.getElementById('checked-count').innerText = completedBoxes.length;
 
       const summaryEl = document.getElementById('data-summary');
-      const hasWebApp = Boolean((localStorage.getItem('kk_v5_webapp_url') || '').trim());
+      const hasWebApp = Boolean((localStorage.getItem('kk_v6_webapp_url') || '').trim());
       if (plBoxes.length > 0 || annexItems.length > 0 || hasWebApp) {
+        const distinctSheets = [...new Set(annexItems.map(a => a.sheet_name).filter(Boolean))].length;
         summaryEl.className = 'gs-status ok';
-        summaryEl.innerHTML = `✅ PKL: <strong>${plBoxes.length} Box</strong> • Annex: <strong>${annexItems.length} dòng</strong> • Ghi cột Kết Quả: <strong>${hasWebApp ? 'Đã kết nối' : 'Chưa gắn Web App'}</strong>`;
+        summaryEl.innerHTML = `✅ Annex: <strong>${annexItems.length} dòng (${distinctSheets} sheet, ${allKnownBoxes.size} Box)</strong> • PKL: <strong>${plBoxes.length} Box</strong> • Web App: <strong>${hasWebApp ? 'Đã kết nối' : 'Chưa gắn'}</strong>`;
       }
 
       const listEl = document.getElementById('history-list');
@@ -1152,7 +1248,7 @@
     function clearCheckedHistory() {
       if (confirm("Xóa toàn bộ lịch sử các Box đã quét? (Dữ liệu trên Google Sheet vẫn giữ nguyên)")) {
         completedBoxes = [];
-        localStorage.removeItem('kk_v5_completed');
+        localStorage.removeItem('kk_v6_completed');
         updateStatsAndHistory();
       }
     }
